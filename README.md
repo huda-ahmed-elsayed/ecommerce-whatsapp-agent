@@ -283,14 +283,6 @@ The demonstration showcases the agent's conversational workflow, multi-tool exec
 
 **Checkout note:** The provided starter backend does not persist the shipping address as an order database field. The address is passed to the checkout tool and used in the agent's confirmation response.
 
-## Future Improvements
-
-- Add persistent conversation history.
-- Introduce customer authentication and chat access controls.
-- Improve error recovery and monitoring.
-- Extend product recommendation capabilities.
-- Add more advanced order and customer management features.
-
 ---
 
 **Capstone Project – AI Agents Development with Python**  
