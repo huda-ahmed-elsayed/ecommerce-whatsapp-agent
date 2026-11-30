@@ -283,7 +283,5 @@ The demonstration showcases the agent's conversational workflow, multi-tool exec
 
 **Checkout note:** The provided starter backend does not persist the shipping address as an order database field. The address is passed to the checkout tool and used in the agent's confirmation response.
 
----
-
 ## Author
 **Huda Ahmed El-Sayed**
