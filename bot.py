@@ -39,20 +39,55 @@ def on_pair_status(client: NewClient, event: PairStatusEv):
 
 @client.event(MessageEv)
 def on_message(client: NewClient, message: MessageEv):
-    """Receive WhatsApp messages and forward them to the AI agent."""
+    """Receive private WhatsApp messages and forward them to the AI agent."""
+
+    chat = None
+    safe_to_reply = False
 
     try:
-        # Extract incoming text
-        user_message = extract_text(message.Message)
-
-        if not user_message:
-            return
-
         # Get message source
         source = message.Info.MessageSource
 
         # Ignore messages sent by the bot itself
         if source.IsFromMe:
+            return
+
+        # Get chat information
+        chat = source.Chat
+
+        # Ignore group messages
+        if source.IsGroup:
+            logger.info("Group message ignored.")
+            return
+
+        # Ignore WhatsApp Status, broadcasts, and channels
+        if (
+            chat.User == "status"
+            or chat.Server in ("broadcast", "newsletter", "g.us")
+        ):
+            logger.info(
+                f"Non-private message ignored: "
+                f"chat={chat.User}, server={chat.Server}"
+            )
+            return
+
+        # Get customer's WhatsApp ID
+        customer_name = source.Sender.User
+
+        if not customer_name:
+            customer_name = chat.User
+
+        if not customer_name:
+            logger.warning("Could not identify the message sender.")
+            return
+
+        # Only private chats can receive responses
+        safe_to_reply = True
+
+        # Extract incoming text
+        user_message = extract_text(message.Message)
+
+        if not user_message:
             return
 
         # Prevent duplicate message processing
@@ -64,20 +99,12 @@ def on_message(client: NewClient, message: MessageEv):
 
         processed_messages.add(message_id)
 
-        # Get customer's WhatsApp ID
-        customer_name = source.Sender.User
-
-        if not customer_name:
-            customer_name = source.Chat.User
-
-        chat = source.Chat
-
         logger.info(f"Message received from {customer_name}: {user_message}")
 
         # Process message using the AI agent
         response = process_message(user_message, customer_name)
 
-        # Send AI response back to WhatsApp
+        # Send AI response back to the private WhatsApp chat
         client.send_message(chat, response)
 
         logger.info(f"Response sent to {customer_name}")
@@ -85,13 +112,15 @@ def on_message(client: NewClient, message: MessageEv):
     except Exception:
         logger.exception("Error processing WhatsApp message")
 
-        try:
-            client.send_message(
-                message.Info.MessageSource.Chat,
-                "Sorry, something went wrong. Please try again."
-            )
-        except Exception:
-            logger.exception("Could not send error message")
+        # Send an error response only to a private chat
+        if safe_to_reply and chat is not None:
+            try:
+                client.send_message(
+                    chat,
+                    "Sorry, something went wrong. Please try again."
+                )
+            except Exception:
+                logger.exception("Could not send error message")
 
 
 if __name__ == "__main__":
