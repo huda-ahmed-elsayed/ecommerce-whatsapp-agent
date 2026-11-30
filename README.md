@@ -285,6 +285,5 @@ The demonstration showcases the agent's conversational workflow, multi-tool exec
 
 ---
 
-**Capstone Project – AI Agents Development with Python**  
-**Developed by:** 
+## Author
 **Huda Ahmed El-Sayed**
